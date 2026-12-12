@@ -2,7 +2,7 @@
 
 [English](../pipecat-notes.md) · **简体中文**
 
-本文说明 Agentic-Meeting 对 Pipecat **1.12.0** 的用法。Pipecat 在 1.x 期间接口变化很大
+本文说明 Agentic-Meeting 对 Pipecat **1.18.0** 的用法。Pipecat 在 1.x 期间接口变化很大
 （`PipelineTask` 改为 `PipelineWorker`、`PipelineRunner` 改为 `WorkerRunner`、轮次策略重写、
 设置项改为 `Settings` 对象），针对早期版本的示例往往不再适用。
 
@@ -162,7 +162,6 @@ from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair, LLMUserAggregatorParams,
 )
-from pipecat.turns.user_start import TranscriptionUserTurnStartStrategy, VADUserTurnStartStrategy
 from pipecat.turns.user_stop import TurnAnalyzerUserTurnStopStrategy
 from pipecat.turns.user_stop.speech_timeout_user_turn_stop_strategy import SpeechTimeoutUserTurnStopStrategy
 from pipecat.turns.user_turn_strategies import UserTurnStrategies
@@ -172,7 +171,7 @@ pair = LLMContextAggregatorPair(
     context,
     user_params=LLMUserAggregatorParams(
         user_turn_strategies=UserTurnStrategies(
-            start=[wake, VADUserTurnStartStrategy(), TranscriptionUserTurnStartStrategy()],  # wake 见 §3.3
+            start=[wake],  # wake 见 §3.3
             stop=[TurnAnalyzerUserTurnStopStrategy(turn_analyzer=LocalSmartTurnAnalyzerV3())],
         ),
     ),
@@ -183,7 +182,8 @@ user_aggregator, assistant_aggregator = pair.user(), pair.assistant()
 - 轮次结束模型 `LocalSmartTurnAnalyzerV3` 自带 ONNX 权重（包内 `smart-turn-v3.2-cpu.onnx`），
   不需要安装 `local-smart-turn` extra（它会引入 torch）。
 - 不用轮次结束模型时，换成 `SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=0.6)`。
-- 唤醒策略必须放在 `start` 列表的**第一个**：它在未唤醒时返回 `STOP`，后面的策略就不会执行。
+- `start` 只放唤醒策略。唤醒后，语音起点或最终转录都能启动新一轮。
+  `_patterns` 每项由原始唤醒词和正则组成。替换正则时保留原词，供唤醒事件使用。
 
 ### 3.3 唤醒词
 
@@ -343,7 +343,7 @@ tts = LocalTTSService(
 - `extra_body` 可以是空字典。`top_k` 已由 `request_extra_body` 放入其中，不再传给 `Settings.top_k`
   （OpenAI 兼容服务的基类不会发送它）。
 - `LocalTTSService` 的实现要点（参照 `services/openai/tts.py` 和 `tts_service.py`）：
-  - `run_tts(self, text, context_id)` 是 1.12.0 的签名；`self.chunk_size` 来自 `start()` 时确定的采样率。
+  - `run_tts(self, text, context_id)` 是 1.18.0 的签名；`self.chunk_size` 来自 `start()` 时确定的采样率。
   - 构造时要关掉 `max_consecutive_zero_audio_contexts`（传 0）：默认连续 3 句没有音频就把服务判为不可用，
     此后整个会话都不再给它活干。本地 `tts-server` 重启一下就能恢复，不应因此永久没声音。
     400 / 404 这类配置错误仍然由错误类别（`INVALID_REQUEST`）判为永久，这是想要的。
@@ -377,7 +377,7 @@ tts = LocalTTSService(
 ## 6. 工具（函数调用）
 
 ```python
-from pipecat.adapters.schemas.direct_function import tool_options
+from pipecat.adapters.llm.schemas.direct_function import tool_options
 from pipecat.frames.frames import FunctionCallResultProperties
 from pipecat.services.llm_service import FunctionCallParams
 
@@ -407,7 +407,7 @@ context = LLMContext(tools=[recall, delegate_task, ...])   # 放进 tools 即自
 ```
 
 - 「直接函数」：第一个参数必须是 `params: FunctionCallParams`；其余参数的类型标注和 Google 风格的
-  文档字符串会被自动转成工具定义。写法见 `adapters/schemas/direct_function.py`。
+  文档字符串会被自动转成工具定义。写法见 `adapters/llm/schemas/direct_function.py`。
 - `cancel_on_interruption=False` 的含义：对话不等这个工具返回；结果晚到时 Pipecat 把它作为新消息注入
   上下文并触发一次生成。这就是「委托后先口头确认、做完再简报」的机制。
 - `is_final=False` 的中间结果不会结束这次调用，也不会重置超时。
@@ -474,9 +474,10 @@ tools_schema = await mcp.tools()      # 返回带处理函数的工具集合，�
 工具在 `LLMContext.tools` 里，都不在消息列表中，替换不影响它们。
 
 **正式请求的参数怎么来的（`services/openai/base_llm.py` 的 `get_chat_completions`）**：
-`adapter.get_llm_invocation_params(context, system_instruction=…, convert_developer_to_user=…)` 给出消息、工具、
+`await adapter.get_llm_invocation_params(context, system_instruction=…, convert_developer_to_user=…)` 给出消息、工具、
 `tool_choice`，再由 `build_chat_completion_params` 并上采样参数和 `Settings.extra`。预热请求走同一条路
 （`RealtimeLLMService.request_params`），所以两者的消息与工具逐字一致。
+估算静态 token 数时用同步的 `adapter.from_standard_tools(context.tools)` 取得同一份工具定义，无需处理消息。
 
 消息是 OpenAI 格式的字典：`{"role": "user" | "assistant" | "system", "content": "..."}`。
 追加类的帧由用户侧聚合器处理，所以推送位置必须在它的**上游**（会议记录器正好在上游）。
@@ -508,7 +509,7 @@ await self.push_frame(RTVIServerMessageFrame(data={"type": "caption", ...}))
 
 ## 10. 自定义处理器
 
-`pipeline/watchers.py` 的 `WatcherObserver` 观察固定1.12.0的回答/说话帧，已核对安装源码。
+`pipeline/watchers.py` 的 `WatcherObserver` 观察固定1.18.0的回答/说话帧，已核对安装源码。
 `BaseObserver(observe_every_push=False)` 经 `on_push_frame(FramePushed)` 只收到每帧首次推出。
 `LLMFullResponseStartFrame`、`LLMTextFrame`、`LLMFullResponseEndFrame`、`InterruptionFrame`、
 `BotStartedSpeakingFrame`、`BotStoppedSpeakingFrame` 提供累计回答和说话状态。
@@ -641,13 +642,13 @@ await client.disconnect();
   `connectTo()` 在下一次主动开始或继续时，在现有错误处理里调用公开的 `client.initDevices()`。
   健康麦克风照常复用，首次拒绝不会在同一次点击里再次初始化。
 
-## 会议授权回调（1.12.0）
+## 会议授权回调（1.18.0）
 
 - `FunctionCallParams` 与 `FunctionCallResultProperties` 都是 dataclass，可用
   `dataclasses.replace` 保留全部字段并包装 `result_callback` 和更晚执行的
   `on_context_updated`。`app_resources` 按引用传递：每个 worker 的资源要固定来源 live 与
   login，迟到回调不能再从全局当前连接获取授权身份。
-- `OpenAIBaseLLMService.run_inference` 用 `get_llm_adapter()` 的
+- `BaseOpenAILLMService.run_inference` 用 `get_llm_adapter()` 的
   `get_llm_invocation_params` 构建请求，包含系统指令与 developer 角色转换。只读问答预算测量
   相同的实际消息。新的 `LLMContext(messages)` 不携带工具。此非流式方法只返回
   `response.choices[0].message.content`，不会派发返回的工具调用；应用把空内容视为问答失败。

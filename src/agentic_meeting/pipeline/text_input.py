@@ -3,7 +3,7 @@
 浏览器输入框里打的字是不经过语音的第二个入口：不方便出声时，用它向助理提问或委托任务。
 **什么模态输入，就用什么模态回答**——文字请求只用文字回答（跳过语音合成），不会让助理开口打扰别人。
 
-做法（Pipecat 1.12.0 已核实，见 ``pipeline/modality.py``）：实时模型服务把 ``LLMConfigureOutputFrame(skip_tts=…)``
+做法（Pipecat 1.18.0 已核实，见 ``pipeline/modality.py``）：实时模型服务把 ``LLMConfigureOutputFrame(skip_tts=…)``
 记在自己身上，之后产出的文字帧带着 ``skip_tts``，语音合成服务对带它的帧直接放行、不合成。每个文字请求前面放一个记号：
 
     TextRequestFrame()                               # 记号：下一个请求只用文字回答

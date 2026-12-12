@@ -35,7 +35,6 @@ from pipecat.processors.frameworks.rtvi.frames import RTVIServerMessageFrame
 from pipecat.transports.base_transport import TransportParams
 from pipecat.transports.smallwebrtc.connection import SmallWebRTCConnection
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
-from pipecat.turns.user_start import TranscriptionUserTurnStartStrategy, VADUserTurnStartStrategy
 from pipecat.turns.user_stop import TurnAnalyzerUserTurnStopStrategy
 from pipecat.turns.user_stop.speech_timeout_user_turn_stop_strategy import (
     SpeechTimeoutUserTurnStopStrategy,
@@ -193,7 +192,7 @@ def build_parts(
     ``lane`` 是这场会议在同时进行的会议里的位置，决定实时模型用哪个槽位；``tts_limiter`` 是各场会议共用的
     语音合成并发上限。
     """
-    # 唤醒策略放在 start 列表的第一个：它在未唤醒时返回 STOP，后面的策略就不会执行。
+    # 唤醒策略在醒着时也处理语音起点和最终转录，无需另加启动策略。
     wake = WakeWordUserTurnStartStrategy(
         phrases=cfg.session.wake_phrases,
         single_activation=cfg.turn.single_activation,
@@ -210,7 +209,7 @@ def build_parts(
         context,
         user_params=LLMUserAggregatorParams(
             user_turn_strategies=UserTurnStrategies(
-                start=[wake, VADUserTurnStartStrategy(), TranscriptionUserTurnStartStrategy()],
+                start=[wake],
                 stop=[stop_strategy],
             )
         ),

@@ -7,7 +7,7 @@ condenses the same rules into a form that is quick to act on.
 ## Project in one paragraph
 
 Agentic-Meeting is a self-hosted voice assistant for research group meetings. A Python server
-(3.12–3.14) built on Pipecat 1.12.0 receives microphone audio over WebRTC, transcribes it with
+(3.12–3.14) built on Pipecat 1.18.0 receives microphone audio over WebRTC, transcribes it with
 speaker labels, keeps a screen-share timeline, answers when called by name, and delegates longer
 work to a background agent (OpenAI Agents SDK). Inference runs in separate processes from the
 llama.cpp family. The web client is Vite + React + TypeScript.
@@ -77,7 +77,7 @@ Read these before changing behavior:
    weight file names. Everything model-specific comes from `config/config.toml`,
    `config/asr_profiles/` and `config/prompts/`. Tests use made-up names such as `fake-model`; a
    test in `tests/test_repository_rules.py` enforces the rule.
-3. **Verify Pipecat APIs against 1.12.0.** Pipecat 1.x differs substantially from older examples
+3. **Verify Pipecat APIs against 1.18.0.** Pipecat 1.x differs substantially from older examples
    and from what you may remember. Check `docs/pipecat-notes.md` first, then the installed source
    under `.venv/`; record anything new you confirm in the notes.
 4. **Do not upgrade pinned versions as a side effect.** `pyproject.toml`, `uv.lock`,

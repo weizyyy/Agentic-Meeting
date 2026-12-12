@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from openai import AsyncOpenAI
-from pipecat.adapters.services.open_ai_adapter import OpenAILLMAdapter
+from pipecat.adapters.llm.services.open_ai_adapter import OpenAILLMAdapter
 from pipecat.processors.aggregators.llm_context import LLMContext
 
 from agentic_meeting.config import AppConfig, load_config, secret

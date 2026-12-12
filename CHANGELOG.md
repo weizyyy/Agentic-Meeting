@@ -6,6 +6,11 @@ and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Security
+
+- Updated Pipecat to 1.18.0 to support Pillow 13.0.0. The Python lockfile also includes security
+  fixes for certifi, dnspython and the OpenTelemetry API.
+
 ### Fixed
 
 - With meeting access on, stopping the server right after a browser disconnected could fail with

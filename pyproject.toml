@@ -20,7 +20,7 @@ classifiers = [
 dependencies = [
     # 交互框架。精确锁版本：pipecat 1.x 接口变化快，docs/pipecat-notes.md 的速查只对这个版本负责。
     # 不要加 local-smart-turn extra（会拉入 torch）；Smart Turn v3 走核心自带的 onnxruntime。
-    "pipecat-ai[webrtc,silero,mcp,runner]==1.12.0",
+    "pipecat-ai[webrtc,silero,mcp,runner]==1.18.0",
     "pydantic>=2.10.6,<3",
     "httpx>=0.27",
     "aiosqlite>=0.20",
@@ -69,6 +69,7 @@ packages = ["src/agentic_meeting"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "gpu: 需要真实推理服务与模型权重，默认跳过（pytest -m gpu 才跑）",
 ]

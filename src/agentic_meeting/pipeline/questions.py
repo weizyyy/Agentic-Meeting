@@ -83,22 +83,23 @@ class Questions:
         reserve = min(512, res.cfg.realtime_llm.active.sampling.max_tokens or 512)
         byte_limit = min(32768, 4 * (budget - reserve))
 
-        def size(messages: list[dict]) -> tuple[int, int]:
-            actual = res.background.request_messages(messages, SYSTEM)
+        async def size(messages: list[dict]) -> tuple[int, int]:
+            actual = await res.background.request_messages(messages, SYSTEM)
             return (
                 len(json.dumps(actual, ensure_ascii=False, separators=(",", ":")).encode()),
                 estimate_messages(actual) + reserve,
             )
 
-        def fits(messages: list[dict]) -> bool:
-            byte_size, tokens = size(messages)
+        async def fits(messages: list[dict]) -> bool:
+            byte_size, tokens = await size(messages)
             return byte_size <= byte_limit and tokens <= budget
 
         question = {"role": "user", "content": text}
-        if not fits([question]):
+        question_bytes, question_tokens = await size([question])
+        if question_bytes > byte_limit or question_tokens > budget:
             raise ApiError(413, "text.context_too_large")
         summary, rows = await res.store.question_material(session_id)
-        remaining = max(0, byte_limit - size([question])[0])
+        remaining = max(0, byte_limit - question_bytes)
         quota = remaining // 4
         marker = "…[截断]"
         short_summary = summary
@@ -113,19 +114,19 @@ class Questions:
             return [{"role": "user", "content": content}, question]
 
         # 摘要与标签也计入预算；放不下时省略材料，始终保留完整问题。
-        if not fits(assembled()):
+        if not await fits(assembled()):
             short_summary = ""
-        if not fits(assembled()):
+        if not await fits(assembled()):
             return [question], reserve
         for row in rows:
             chosen.append(row)
-            if not fits(assembled()):
+            if not await fits(assembled()):
                 # 最长可容纳前缀仍按完整消息双预算检查，保留最新材料而非整条丢弃。
                 low, high = 0, len(row[1])
                 while low < high:
                     middle = (low + high + 1) // 2
                     chosen[-1] = (row[0], row[1][:middle] + marker)
-                    if fits(assembled()):
+                    if await fits(assembled()):
                         low = middle
                     else:
                         high = middle - 1
@@ -135,7 +136,7 @@ class Questions:
                     chosen.pop()
                 break
         messages = assembled()
-        while not fits(messages) and chosen:
+        while chosen and not await fits(messages):
             chosen.pop()
             messages = assembled()
         return messages, reserve

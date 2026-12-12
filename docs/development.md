@@ -11,7 +11,7 @@ in [AGENTS.md](../AGENTS.md).
 1. [architecture.md](architecture.md) — components and data flow.
 2. [interfaces.md](interfaces.md) — configuration schema, database, algorithms, HTTP API, messages.
 3. [pipecat-notes.md](pipecat-notes.md) and [agents-sdk-notes.md](agents-sdk-notes.md) — how the
-   project uses Pipecat 1.12 and the OpenAI Agents SDK, checked against their sources.
+   project uses Pipecat 1.18 and the OpenAI Agents SDK, checked against their sources.
 4. [runtimes.md](runtimes.md) and [benchmarks.md](benchmarks.md) — runtimes, models and measured
    behavior.
 
@@ -73,7 +73,7 @@ UV_PROJECT_ENVIRONMENT=.venv-3.14 uv run --python 3.14 --extra agent pytest
    sampling parameters come from `config/config.toml`; model-specific prompt formats live in
    `config/asr_profiles/` and `config/prompts/`. A test in `tests/test_repository_rules.py` enforces
    this.
-3. **Pipecat APIs are verified against the pinned version.** Pipecat is pinned to 1.12.0, and its
+3. **Pipecat APIs are verified against the pinned version.** Pipecat is pinned to 1.18.0, and its
    1.x APIs differ substantially from older examples. Check pipecat-notes.md first; otherwise read
    the installed source under `.venv/`, and add what you confirm to the notes.
 4. **Pinned versions change deliberately.** Dependencies in `pyproject.toml` and runtime versions in

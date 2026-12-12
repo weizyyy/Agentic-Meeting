@@ -75,6 +75,13 @@ async def test_a_dropped_connection_can_be_resumed_on_the_same_timeline(
     resumed = await second.connect(session_id=session["id"])
     assert resumed["id"] == session["id"] and resumed["resumed"] is True
     assert resumed["base_secs"] >= before["t_end"]
+    # 继续会议后，服务应先用恢复的上下文预热，再用同一套工具回答。
+    await until_sync(
+        lambda: any(r.get("max_tokens") == 1 for r in inference.llm.requests),
+        "收到恢复会议的预热请求",
+    )
+    warm = next(r for r in reversed(inference.llm.requests) if r.get("max_tokens") == 1)
+    assert not warm["stream"] and "第一段发言" in json.dumps(warm["messages"], ensure_ascii=False)
     inference.asr.say("继续之后的第二段")
     await second.speak()
     after = await second.next_message("utterance")
@@ -84,6 +91,7 @@ async def test_a_dropped_connection_can_be_resumed_on_the_same_timeline(
     second.type_text("Jarvis 刚才第一段说了什么")
     await until_sync(lambda: "记得" in second.bot_text(), "收到回答")
     request = inference.llm.requests[-1]
+    assert warm["tools"] == request["tools"]
     assert "第一段发言" in json.dumps(request["messages"], ensure_ascii=False)
 
     texts = [u["text"] for u in (await http.get("/api/utterances")).json()["items"]]
