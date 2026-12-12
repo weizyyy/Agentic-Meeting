@@ -23,7 +23,7 @@
 | [Architecture](architecture.md)                     | Processes, pipeline, data flow, context management, failure handling               |
 | [Interface reference](interfaces.md)                | Configuration schema, database, algorithms, HTTP API, data-channel messages, tools |
 | [Development](development.md)                       | Conventions, testing, project rules                                                |
-| [Pipecat integration notes](pipecat-notes.md)       | How the project uses Pipecat 1.12                                                  |
+| [Pipecat integration notes](pipecat-notes.md)       | How the project uses Pipecat 1.18                                                  |
 | [Agents SDK integration notes](agents-sdk-notes.md) | How the background agent uses the OpenAI Agents SDK                                |
 
 ## Design proposals

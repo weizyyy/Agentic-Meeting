@@ -2,7 +2,7 @@
 
 **English** · [简体中文](zh-CN/pipecat-notes.md)
 
-How Agentic-Meeting uses Pipecat **1.12.0**. Pipecat's APIs changed substantially during 1.x —
+How Agentic-Meeting uses Pipecat **1.18.0**. Pipecat's APIs changed substantially during 1.x —
 `PipelineTask` became `PipelineWorker`, `PipelineRunner` became `WorkerRunner`, turn strategies were
 rewritten and settings moved into `Settings` objects — so examples written for earlier versions
 often do not apply.
@@ -185,7 +185,6 @@ from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair, LLMUserAggregatorParams,
 )
-from pipecat.turns.user_start import TranscriptionUserTurnStartStrategy, VADUserTurnStartStrategy
 from pipecat.turns.user_stop import TurnAnalyzerUserTurnStopStrategy
 from pipecat.turns.user_stop.speech_timeout_user_turn_stop_strategy import SpeechTimeoutUserTurnStopStrategy
 from pipecat.turns.user_turn_strategies import UserTurnStrategies
@@ -195,7 +194,7 @@ pair = LLMContextAggregatorPair(
     context,
     user_params=LLMUserAggregatorParams(
         user_turn_strategies=UserTurnStrategies(
-            start=[wake, VADUserTurnStartStrategy(), TranscriptionUserTurnStartStrategy()],  # wake: §3.3
+            start=[wake],  # wake: §3.3
             stop=[TurnAnalyzerUserTurnStopStrategy(turn_analyzer=LocalSmartTurnAnalyzerV3())],
         ),
     ),
@@ -206,8 +205,9 @@ user_aggregator, assistant_aggregator = pair.user(), pair.assistant()
 - `LocalSmartTurnAnalyzerV3` ships with its ONNX weights (`smart-turn-v3.2-cpu.onnx`). The
   `local-smart-turn` extra is not needed and would pull in torch.
 - Without the turn model, use `SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=0.6)`.
-- The wake-word strategy must be **first** in `start`: while idle it returns `STOP`, which prevents
-  the following strategies from running.
+- Use the wake-word strategy alone in `start`. Once awake, it starts turns on speech onset
+  or a final transcription. Its `_patterns` entries pair the original phrase with a compiled
+  pattern. Keep the phrase for the detection event when replacing the pattern.
 
 ### 3.3 Wake word
 
@@ -386,7 +386,7 @@ LLM service:
 
 TTS service:
 
-- `run_tts(self, text, context_id)` is the 1.12.0 signature; `self.chunk_size` derives from the
+- `run_tts(self, text, context_id)` is the 1.18.0 signature; `self.chunk_size` derives from the
   sample rate fixed in `start()`.
 - `max_consecutive_zero_audio_contexts` is set to 0. By default three consecutive sentences without
   audio mark the service unusable for the rest of the session, which is wrong for a local server
@@ -411,7 +411,7 @@ TTS service:
 ## 6. Tools
 
 ```python
-from pipecat.adapters.schemas.direct_function import tool_options
+from pipecat.adapters.llm.schemas.direct_function import tool_options
 from pipecat.frames.frames import FunctionCallResultProperties
 from pipecat.services.llm_service import FunctionCallParams
 
@@ -441,7 +441,7 @@ context = LLMContext(tools=[recall, delegate_task, ...])   # listing them regist
 ```
 
 - **Direct functions.** The first parameter is `params: FunctionCallParams`; type annotations and a
-  Google-style docstring become the tool definition (`adapters/schemas/direct_function.py`). A
+  Google-style docstring become the tool definition (`adapters/llm/schemas/direct_function.py`). A
   function wrapped with `functools.wraps` still works. Parameters are limited to `str`, `int` and
   `float`.
 - `cancel_on_interruption=False` means the conversation does not wait for the tool. A late result is
@@ -520,11 +520,12 @@ framework.
   prompt lives in `Settings.system_instruction` and tools in `LLMContext.tools`; neither is part of
   the message list.
 - Request parameters (`get_chat_completions` in `services/openai/base_llm.py`):
-  `adapter.get_llm_invocation_params(context, system_instruction=…, convert_developer_to_user=…)`
+  `await adapter.get_llm_invocation_params(context, system_instruction=…, convert_developer_to_user=…)`
   yields messages, tools and `tool_choice`, and `build_chat_completion_params` adds sampling
   parameters and `Settings.extra`. Warm-up requests take the same path
   (`RealtimeLLMService.request_params`), so their messages and tools are identical to a real
-  request.
+  request. Static token estimates use the synchronous `adapter.from_standard_tools(context.tools)`
+  to obtain the same tool definitions without processing messages.
 - Messages are OpenAI-format dictionaries. Append frames are handled by the user aggregator and must
   be pushed **upstream** of it, where the meeting recorder is. From outside the pipeline use
   `await worker.queue_frame(frame)`.
@@ -556,7 +557,7 @@ await self.push_frame(RTVIServerMessageFrame(data={"type": "caption", ...}))
 ## 10. Custom processors
 
 `WatcherObserver` in `pipeline/watchers.py` observes answer and speech frames in the pinned
-1.12.0 source. `BaseObserver(observe_every_push=False)` delivers each frame's first push to
+1.18.0 source. `BaseObserver(observe_every_push=False)` delivers each frame's first push to
 `on_push_frame(FramePushed)`. `LLMFullResponseStartFrame`, `LLMTextFrame`,
 `LLMFullResponseEndFrame`, `InterruptionFrame`, `BotStartedSpeakingFrame` and
 `BotStoppedSpeakingFrame` provide cumulative answers and speaking state. Recorder `_send`, ASR
@@ -700,14 +701,14 @@ await client.disconnect();
   page calls `navigator.mediaDevices.getDisplayMedia()`, draws the picture onto a `<canvas>` and
   uploads still images.
 
-## Meeting authorization callbacks (1.12.0)
+## Meeting authorization callbacks (1.18.0)
 
 - `FunctionCallParams` and `FunctionCallResultProperties` are dataclasses. A wrapper can use
   `dataclasses.replace` to preserve every field while guarding `result_callback` and the later
   `on_context_updated` callback. `app_resources` is passed by reference: freeze the originating
   live connection and login in the per-worker resources; never recover authority from a global
   current connection when a delayed callback runs.
-- `OpenAIBaseLLMService.run_inference` builds requests with `get_llm_adapter()` and
+- `BaseOpenAILLMService.run_inference` builds requests with `get_llm_adapter()` and
   `get_llm_invocation_params`, including system-instruction and developer-role conversion. The
   readonly question budget measures these same messages. A new `LLMContext(messages)` carries no
   tools. This non-streaming method returns only `response.choices[0].message.content`; it does not

@@ -469,7 +469,7 @@ values. It is a local call that takes milliseconds.
 The pre-roll has to be long enough to cover a short wake word followed by a pause, because VAD often
 triggers only on the request that follows.
 
-Transcription frames (reasons in parentheses refer to Pipecat 1.12.0 behavior):
+Transcription frames (reasons in parentheses refer to Pipecat 1.18.0 behavior):
 
 1. Every delta produces an **interim transcription frame** with the segment's finalized text plus
    the provisional tail (used for captions and turn detection).

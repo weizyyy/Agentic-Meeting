@@ -1,6 +1,6 @@
 """实时模型服务与语音合成服务：把配置翻译成 Pipecat 的服务对象。
 
-写法见 docs/pipecat-notes.md §5（已对照 Pipecat 1.12.0 源码）。
+写法见 docs/pipecat-notes.md §5（已对照 Pipecat 1.18.0 源码）。
 
 **这里不判断实时模型的接入方式**：llama_server 与 openai_api 的差别已经收敛在
 ``cfg.realtime_llm`` 的几个成员里（``active``、``request_extra_body()``、``supports_developer_role``），
@@ -89,12 +89,12 @@ class RealtimeLLMService(OpenAILLMService):
 
     # ---- 上下文预热（docs/architecture.md §6，pipeline/context.py） ----
 
-    def request_params(self, context: LLMContext) -> dict[str, Any]:
+    async def request_params(self, context: LLMContext) -> dict[str, Any]:
         """此刻对 ``context`` 发正式请求会用的全部参数（消息、工具、采样、附加字段）。
 
         和基类 ``get_chat_completions`` 的前半段是同一段逻辑，所以预热请求的前缀与正式请求逐字一致。
         """
-        params_from_context = self.get_llm_adapter().get_llm_invocation_params(
+        params_from_context = await self.get_llm_adapter().get_llm_invocation_params(
             context,
             system_instruction=assert_given(self._settings.system_instruction),
             convert_developer_to_user=not self.supports_developer_role,
@@ -103,7 +103,7 @@ class RealtimeLLMService(OpenAILLMService):
 
     async def warm_cache(self, context: LLMContext) -> None:
         """预热：与正式请求相同的消息和工具，只生成 1 个 token、不流式。结果不要，只为让服务端把前缀算好。"""
-        params = self.request_params(context)
+        params = await self.request_params(context)
         params["stream"] = False
         params.pop("stream_options", None)
         params.pop("max_completion_tokens", None)
@@ -112,7 +112,7 @@ class RealtimeLLMService(OpenAILLMService):
 
     def static_prompt_tokens_text(self, context: LLMContext) -> str:
         """系统提示词 + 工具定义的文本，只用来估算它们占多少 token。"""
-        tools = self.request_params(context).get("tools")
+        tools = self.get_llm_adapter().from_standard_tools(context.tools)
         system = assert_given(self._settings.system_instruction) or ""
         return system + (json.dumps(tools, ensure_ascii=False) if isinstance(tools, list) else "")
 

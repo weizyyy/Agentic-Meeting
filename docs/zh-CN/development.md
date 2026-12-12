@@ -10,7 +10,7 @@
 1. [architecture.md](architecture.md) —— 组成部分与数据流。
 2. [interfaces.md](interfaces.md) —— 配置结构、数据库、算法、HTTP 接口、消息。
 3. [pipecat-notes.md](pipecat-notes.md) 与 [agents-sdk-notes.md](agents-sdk-notes.md) —— 本项目对
-   Pipecat 1.12 和 OpenAI Agents SDK 的用法，均已对照其源码核实。
+   Pipecat 1.18 和 OpenAI Agents SDK 的用法，均已对照其源码核实。
 4. [runtimes.md](runtimes.md) 与 [benchmarks.md](benchmarks.md) —— 运行时、模型与实测表现。
 
 中英文文档的文件名和章节编号保持一致，代码注释中的「interfaces.md §3.2」这类引用在两种语言的文档中都能找到。
@@ -67,7 +67,7 @@ UV_PROJECT_ENVIRONMENT=.venv-3.14 uv run --python 3.14 --extra agent pytest
    测试使用虚构的名字（如 `fake-model`）。模型、接口地址、音色和采样参数来自 `config/config.toml`，
    与模型相关的提示词格式放在 `config/asr_profiles/` 和 `config/prompts/` 中。
    `tests/test_repository_rules.py` 中有一条测试保证这一点。
-3. **Pipecat 接口以锁定的版本为准。** Pipecat 锁定在 1.12.0，其 1.x 接口与早期示例差别很大。
+3. **Pipecat 接口以锁定的版本为准。** Pipecat 锁定在 1.18.0，其 1.x 接口与早期示例差别很大。
    先查阅 pipecat-notes.md；没有记载的，阅读 `.venv/` 下已安装的源码，并把确认的结论补充到该文档。
 4. **锁定的版本单独升级。** `pyproject.toml` 中的依赖和 `runtimes.lock.toml` 中的运行时版本按
    runtimes.md §7 的步骤单独升级。`third_party/` 下的源码不做修改。

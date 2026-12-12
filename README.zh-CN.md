@@ -9,7 +9,7 @@
 [![CI](https://github.com/weizyyy/Agentic-Meeting/actions/workflows/ci.yml/badge.svg)](https://github.com/weizyyy/Agentic-Meeting/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.12–3.14](https://img.shields.io/badge/python-3.12%E2%80%933.14-3776ab.svg?logo=python&logoColor=white)](pyproject.toml)
-[![Pipecat 1.12](https://img.shields.io/badge/pipecat-1.12.0-6f42c1.svg)](https://github.com/pipecat-ai/pipecat)
+[![Pipecat 1.18](https://img.shields.io/badge/pipecat-1.18.0-6f42c1.svg)](https://github.com/pipecat-ai/pipecat)
 [![Ruff](https://img.shields.io/badge/code%20style-ruff-d7ff64.svg)](https://github.com/astral-sh/ruff)
 
 [English](README.md) · **简体中文**
@@ -96,7 +96,7 @@ flowchart LR
 
 | 组成           | 实现                                                                                                             |
 | -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| 语音管线       | [Pipecat](https://github.com/pipecat-ai/pipecat) 1.12，SmallWebRTC 传输                                          |
+| 语音管线       | [Pipecat](https://github.com/pipecat-ai/pipecat) 1.18，SmallWebRTC 传输                                          |
 | 实时模型       | [llama.cpp](https://github.com/ggml-org/llama.cpp) 的 `llama-server`，或任意 OpenAI 兼容的 chat completions 接口 |
 | 流式识别、嵌入 | `llama-server`                                                                                                   |
 | 说话人区分     | [NeMo-Speech.cpp](https://github.com/NVIDIA/NeMo-Speech.cpp)，进程内加载                                         |

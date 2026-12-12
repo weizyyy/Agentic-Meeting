@@ -45,13 +45,12 @@ class WakeWordUserTurnStartStrategy(WakePhraseUserTurnStartStrategy):
     """自带唤醒策略 + 适用于中英混排文本的词边界。
 
     用法、参数、事件（``on_wake_phrase_detected``、``on_wake_phrase_timeout``）与父类相同。
-    只覆盖父类在构造时编译好的匹配模式（私有属性 ``_patterns``）；Pipecat 的版本是锁定的，
-    tests/test_wake.py 会在这个属性消失或行为变化时失败。
+    父类逐个解包（原始唤醒词，正则），命中后把原词交给事件处理器。这里只替换正则。
     """
 
     def __init__(self, *, phrases: list[str], **kwargs):
         super().__init__(phrases=phrases, **kwargs)
-        self._patterns = [wake_pattern(phrase) for phrase in phrases]
+        self._patterns = [(phrase, wake_pattern(phrase)) for phrase, _ in self._patterns]
 
     @property
     def awake(self) -> bool:

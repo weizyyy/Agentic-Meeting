@@ -1,6 +1,6 @@
 """识别服务（Pipecat 侧）：把 ``StreamingASR`` 后端接进管线。
 
-行为规则见 docs/interfaces.md §3.4，写法见 docs/pipecat-notes.md §4（已对照 Pipecat 1.12.0 源码）：
+行为规则见 docs/interfaces.md §3.4，写法见 docs/pipecat-notes.md §4（已对照 Pipecat 1.18.0 源码）：
 
 * 音频帧：累加采样计数；没有在说话时只写进「预留缓冲」；说话中把音频送给后端。音频帧始终原样放行。
 * 开始说话：先把预留缓冲里的音频一并送给后端，避免句首被切掉。
